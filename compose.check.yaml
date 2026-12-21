@@ -1,0 +1,70 @@
+# A short-lived, unprivileged environment for ordinary DNS and DNSSEC lookups.
+# Uses the same tools and resolver images as docker-compose.yml so setup builds
+# the images needed for the main experiments without host ports or privileges.
+x-tools: &tools
+  image: retrap-tools
+  build:
+    context: .
+    dockerfile: containers/tools/Dockerfile
+
+services:
+  resolver:
+    extends:
+      file: docker-compose.yml
+      service: resolver
+    container_name: ${COMPOSE_PROJECT_NAME}-resolver
+    privileged: false
+
+  client:
+    <<: *tools
+    command: ["sleep", "infinity"]
+    networks:
+      poc_net:
+        ipv4_address: 10.10.0.2
+
+  benign_authority:
+    <<: *tools
+    command: ["/usr/local/bin/benign", "-ip", "10.10.4.2"]
+    volumes:
+      - ./src/benign/keys:/usr/local/retrap/benign/keys:ro
+    networks:
+      poc_net:
+        ipv4_address: 10.10.4.2
+
+  malicious_authority:
+    <<: *tools
+    command:
+      - /usr/local/bin/autotraps
+      - -server-ip
+      - 10.10.1.4
+      - -hosted-domain
+      - test,trap,txt
+      - -role
+      - parent
+      - -enable-tcp=true
+      - -key-directory
+      - /usr/local/retrap/autotraps/keys
+    volumes:
+      - ./src/autotraps/keys:/usr/local/retrap/autotraps/keys:ro
+    networks:
+      poc_net:
+        ipv4_address: 10.10.1.4
+
+  root_authority:
+    <<: *tools
+    profiles: ["root"]
+    command: ["/usr/local/bin/benign", "-role", "root", "-ip", "10.10.5.2"]
+    volumes:
+      - ./src/benign/keys/ksk/public_key:/usr/local/retrap/benign/keys/ksk/public_key:ro
+      - ./src/benign/keys_root:/usr/local/retrap/benign/keys_root:ro
+      - ./src/trust-anchor/test.key:/usr/local/retrap/trust-anchor/test.key:ro
+    networks:
+      poc_net:
+        ipv4_address: 10.10.5.2
+
+networks:
+  poc_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/16

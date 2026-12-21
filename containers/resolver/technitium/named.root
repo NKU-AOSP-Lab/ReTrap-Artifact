@@ -1,0 +1,5 @@
+; ReTrap artifact — root hints for the testbed's own root zone.
+; The root authority (10.10.5.2) serves a signed root zone that delegates
+; `test`; see root-anchors.xml and README.md in this directory.
+.                        3600000      NS    A.ROOT-SERVERS.NET.
+A.ROOT-SERVERS.NET.      3600000      A     10.10.5.2

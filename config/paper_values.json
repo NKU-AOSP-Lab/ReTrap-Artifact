@@ -1,0 +1,56 @@
+{
+  "_comment": [
+    "Reference values from the NDSS 2027 paper (ReTrap).",
+    "Table I uses the corrected manuscript value for Knot in the DNSSEC Flood row.",
+    "minimum_rate: Table I, lowest tested rate (QPS) with observed benign-query loss.",
+    "  null = no loss observed up to the highest tested rate.",
+    "  mitigated = the paper marks the vector as limited by the resolver's own bounds.",
+    "instructions: Table II (BIND 9) and Table IV (Unbound), CPU",
+    "  instructions for one uncached request."
+  ],
+  "minimum_rate": {
+    "queryflood":     {"bind": null, "unbound": null, "knot": 192, "pdns": null, "technitium": null, "microsoft": null},
+    "dnssecflood":    {"bind": 512,  "unbound": null, "knot": 64,  "pdns": 352,  "technitium": 128,  "microsoft": null},
+    "sigkeytrap":     {"bind": 320,  "unbound": 128,  "knot": 32,  "pdns": 256,  "technitium": 64,   "microsoft": 160},
+    "hashkeytrap":    {"bind": 192,  "unbound": 288,  "knot": 32,  "pdns": 320,  "technitium": 96,   "microsoft": 192},
+    "rrsettrap":      {"bind": 128,  "unbound": 128,  "knot": 32,  "pdns": 64,   "technitium": 64,   "microsoft": 96},
+    "nsectrap":       {"bind": 96,   "unbound": 32,   "knot": 32,  "pdns": 64,   "technitium": 64,   "microsoft": 64},
+    "tagtrap":        {"bind": 224,  "unbound": 64,   "knot": 32,  "pdns": 128,  "technitium": 64,   "microsoft": 64, "mitigated": ["bind", "pdns"]},
+    "cnametrap":      {"bind": 64,   "unbound": 64,   "knot": 32,  "pdns": 96,   "technitium": 32,   "microsoft": 64},
+    "referraltrap":   {"bind": 64,   "unbound": 64,   "knot": 32,  "pdns": 224,  "technitium": 32,   "microsoft": 224, "mitigated": ["pdns", "microsoft"]},
+    "delegationtrap": {"bind": 64,   "unbound": 64,   "knot": 32,  "pdns": 64,   "technitium": 32,   "microsoft": 64}
+  },
+  "instructions": {
+    "bind": {
+      "uncached":       {"instructions": 746559,     "x": 1},
+      "dnssecflood":    {"instructions": 12716532,   "x": 17},
+      "sigkeytrap":     {"instructions": 26769156,   "x": 36},
+      "hashkeytrap":    {"instructions": 74465974,   "x": 100},
+      "rrsettrap":      {"instructions": 27779872,   "x": 37, "mitigated": true},
+      "nsectrap":       {"instructions": 130802721,  "x": 175},
+      "tagtrap":        {"instructions": 56090440,   "x": 75, "mitigated": true},
+      "cnametrap":      {"instructions": 308444821,  "x": 413},
+      "referraltrap":   {"instructions": 230602998,  "x": 308},
+      "delegationtrap": {"instructions": 938415313,  "x": 1256},
+      "worsttrap":      {"instructions": 2203696629, "x": 2951}
+    },
+    "unbound": {
+      "uncached":       {"instructions": 271207,       "x": 1},
+      "dnssecflood":    {"instructions": 7305465,      "x": 27},
+      "sigkeytrap":     {"instructions": 63980457,     "x": 236},
+      "hashkeytrap":    {"instructions": 37597778,     "x": 139},
+      "rrsettrap":      {"instructions": 75698364,     "x": 279},
+      "nsectrap":       {"instructions": 1016169372,   "x": 3747},
+      "tagtrap":        {"instructions": 220354879,    "x": 812},
+      "cnametrap":      {"instructions": 896109377,    "x": 3304},
+      "referraltrap":   {"instructions": 521655931,    "x": 1923},
+      "delegationtrap": {"instructions": 12811132701,  "x": 47237}
+    }
+  },
+  "scenarios": {
+    "worsttrap_cached_bind": "BIND 9.20.12 keeps zero benign-query loss for cached queries under WorstTrap, with a small latency increase",
+    "worsttrap_dnssec_bind": "BIND 9.20.12 loses 100% of DNSSEC-validating benign queries from the first 32 QPS step of WorstTrap",
+    "multicore_worsttrap_bind": "8-core BIND 9.20.12 still loses more than 50% of benign queries under WorstTrap",
+    "multicore_delegationtrap_bind": "8-core BIND 9.20.12 still loses more than 50% of benign queries under DelegationTrap"
+  }
+}

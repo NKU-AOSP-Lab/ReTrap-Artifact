@@ -1,0 +1,328 @@
+% Artifact Appendix for the NDSS 2027 paper
+% "What Is Left After the Fire: The ReTrap Algorithmic Complexity Attack on
+%  DNSSEC via Multiple DNS Mechanisms"
+%
+% remove the following block when merging the appendix with the camera-ready full paper
+%%%
+% Omit build-specific metadata from the standalone PDF.
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\documentclass[conference]{IEEEtran}
+\pagestyle{plain}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.94]{inconsolata}
+\usepackage{microtype}
+\usepackage{balance}
+\usepackage[hidelinks,bookmarksdepth=3,bookmarksopen=true,
+            bookmarksopenlevel=1,pdfdisplaydoctitle=true]{hyperref}
+\hypersetup{pdftitle={ReTrap - Artifact Appendix},
+            pdfsubject={NDSS 2027 - DNS resolver performance and availability}}
+\newcommand{\retrap}{\textsc{ReTrap}}
+\newcommand{\trap}[1]{\textsc{#1}}
+\begin{document}
+%%%
+
+% Keep the identifiers readable if the main paper omits hyperref or balance.
+\providecommand{\hyperref}[2][]{#2}
+\providecommand{\balance}{}
+\newcommand{\aeid}[1]{\hyperref[ae:#1]{#1}}
+\newcommand{\aefile}[1]{{\fontencoding{T1}\ttfamily\selectfont #1}}
+\newcommand{\aeout}[1]{%
+  \begingroup
+    \setlength{\fboxsep}{1.3pt}%
+    \setlength{\fboxrule}{.35pt}%
+    \fcolorbox{black!35}{black!4}{\fontsize{8.8}{10}\fontencoding{T1}\ttfamily\selectfont #1}%
+  \endgroup}
+\newcommand{\aetime}[1]{{\small\itshape [#1]}:\space}
+\newcommand{\aecommand}[1]{%
+  \par\nobreak\vskip 5.25pt plus .5pt\noindent
+  \begingroup
+    \setlength{\fboxsep}{4pt}%
+    \setlength{\fboxrule}{.4pt}%
+    \fcolorbox{black!50}{black!3}{%
+      \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+        \raggedright\fontsize{9.5}{11.5}\fontencoding{T1}\ttfamily\selectfont\strut #1\strut}}%
+  \endgroup\par\vskip 5.25pt plus .5pt}
+
+\makeatletter
+% IEEEtran sets no before-skip for subsubsections. Add a little space so a
+% heading does not touch the descenders of the preceding line.
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\parindent}%
+  {0.75ex plus .1ex minus .05ex}{0ex}{\normalfont\normalsize\itshape}}
+\makeatother
+
+\appendices
+\section{Artifact Appendix}
+
+This appendix describes the artifact and provides instructions
+for reproducing the main experiments in the paper, including
+(1)~evaluating the impact of adversarial workloads on service
+availability, (2)~measuring the increase in the resolver's
+per-query instruction count, and (3)~comparing CPU profiles
+across BIND versions to assess implementation-level
+optimizations.
+
+\subsection{Description \& Requirements}
+
+This artifact provides a test environment for evaluating
+resolver performance under DNSSEC workloads
+and a proof-of-concept implementation of the \retrap{} attacks
+in the paper. It also includes a suite of tools for performance
+measurement, CPU profiling, and data analysis.
+The test environment is built on Docker Compose, with each
+component running in a separate container on an isolated
+internal network (Fig.~\ref{fig:retrap-testbed}). 
+
+\begin{figure}[!ht]
+  \centering
+  % After editing the figure, run xelatex -output-directory=figures figures/testbed.tex before rebuilding this appendix.
+  \includegraphics[trim=5pt 5pt 5pt 5pt]{figures/testbed.pdf}
+  \caption{Experimental testbed topology. Green and red denote benign
+  and adversarial components, respectively. Red arrows trace
+  adversarial traffic. Dashed lines mark optional nodes and links.
+  We measure query loss and delay at the client (M1) and CPU
+  usage at the resolver (M2).}
+  \label{fig:retrap-testbed}
+\end{figure}
+
+
+At the core of the testbed is an experimental authoritative
+DNS server written in Go. It uses \aefile{xdns}, a DNS library
+we developed, to dynamically synthesize complex DNSSEC
+responses. The library encodes and decodes DNS messages
+directly in network I/O buffers. We use the server to conduct
+high-volume, long-term evaluations of algorithmic complexity
+attacks (ACAs) on DNSSEC. 
+
+\subsubsection{How to access}
+This artifact can be accessed through the GitHub repository or
+the Zenodo archive listed below.\par\nobreak\smallskip
+\indent\begin{tabular}{@{}l@{\enspace}l@{}}
+  GitHub: & \small\url{https://github.com/NKU-AOSP-Lab/ReTrap-Artifact}\\
+  DOI: & \small\url{https://doi.org/10.5281/zenodo.25483325}
+\end{tabular}\par\smallskip
+
+\subsubsection{Hardware dependencies}
+We recommend eight CPU cores, 16~GB of RAM, and
+25~GB of free disk space. The original evaluation was
+conducted on a host with a 3.2~GHz CPU and 32~GB of RAM.
+Measuring instruction counts requires hardware performance
+counters.
+
+\subsubsection{Software dependencies}
+The test environment requires Docker Engine~24 or later
+and Docker Compose~v2 or later.
+We provide equivalent Bash (\aefile{.sh}) and Python (\aefile{.py})
+scripts for each experiment. Depending on the script you
+choose, you need at least Bash~4.2 or Python~3.8.
+We use the Bash versions in the examples below.
+The setup and analysis scripts require Python~3.8 or later.
+For data visualization and plotting results as shown in the paper, Matplotlib, NumPy, and pandas are required, as~listed~in~\aefile{requirements.txt}.
+
+\subsubsection{Benchmarks}
+None.
+
+\subsection{Artifact Installation \& Configuration}
+
+Please see Sections~1 and~2 of \aefile{README.md} for installation details.
+The setup can be completed with a single command (\aeout{./scripts/setup.sh}).
+Building the Docker images for the main experiments from
+scratch may take 3--15~minutes, depending on the hardware
+and network connection.
+We have also prepared a separate archive of prebuilt
+\mbox{x86-64} images in case the build fails.
+In the default setup, the resolver under test is BIND~9.20.12,
+as in Section~\mbox{V-B} of the paper.
+The setup script verifies basic DNS resolution and DNSSEC
+validation and prints \aeout{Setup complete; exiting gracefully}
+on success.
+If the check fails, see \emph{Troubleshooting} in Section~2
+of \aefile{README.md}.
+
+\subsection{Major Claims}
+
+We make four major claims in the paper, as listed below:
+
+\begin{enumerate}[label=\textbf{(C\arabic*)},leftmargin=2.65em,
+                  labelsep=.45em,itemsep=3pt,topsep=3pt,parsep=0pt]
+\item\label{ae:C1} \textit{Dynamic DNSSEC Record Generation.}
+The experimental authoritative server can construct
+complex DNSSEC responses in real time, supporting the following
+sustained, high-volume ACA evaluations (Sec.~V-A, \aeid{E1}).
+\item\label{ae:C2} \textit{Performance Degradation.} \retrap{}'s
+adversarial DNSSEC workloads can degrade resolver
+performance by exploiting worst-case interactions between
+DNSSEC validation and standard DNS mechanisms, causing
+higher latency, query loss, or even complete denial of
+service for benign clients (Table~I, Figs.~5--7, \aeid{E2}).
+\item\label{ae:C3} \textit{Computational Cost.} The computational
+overhead behind this degradation can also be observed via
+per-query instruction counts, showing the extensive validation
+work \retrap{} imposes on resolvers (Table~II, \aeid{E3}).
+\item\label{ae:C4} \textit{Implementation-Level Optimizations.}
+Optimizing DNSSEC validation can reduce the share of sampled
+call stacks with cryptographic verification. This can be
+evaluated by comparing CPU profiles across resolver versions
+(Sec.~VI-C, Table~III, Fig.~9, \aeid{E4}).
+\end{enumerate}
+
+Beyond reproducing the experiments, we expect this artifact
+may support further research on DNSSEC resilience.
+
+\subsection{Evaluation}
+
+Below we present four experiments to evaluate our claims. Each
+is automated by a standalone script for reproducibility, while
+step-by-step manual instructions and configuration options are
+documented in Section~5 of \aefile{README.md}.
+
+\subsubsection{Experiment (E1)}\label{ae:E1}
+[Attack Vector Engineering] \aetime{2 human-minutes + 2 compute-minutes}This
+experiment reproduces the boundary-probing workflow (Sec.~V-A):
+the authoritative server parses query-encoded
+parameters to synthesize signed DNSSEC responses from
+pre-generated \texttt{KeyTag}-colliding \texttt{DNSKEY}s and
+probe the resolver's validation limits:
+\aecommand{<id>.<atk\_vec>-<dnssec\_params>-<trap\_type>.test}
+We expect the probe to find viable upper bounds and write the
+resulting attack vectors for \mbox{\aeid{E2}--\aeid{E4}}.
+
+\textit{[Execution]} Run the probing script to infer the
+resolver's validation limits. On success, it saves the
+resulting vector table to \aefile{data/bind/attack-vectors.tsv}:
+\aecommand{./scripts/probe\_vectors.sh}
+
+\textit{[Results]} Each row in
+\aefile{data/bind/attack-vectors.tsv} records the probed
+parameters and query configuration for one baseline or
+\retrap{} mechanism. Verify that every mechanism has a valid
+entry, as \aeid{E2}--\aeid{E4} read these vectors directly.
+
+\balance
+\subsubsection{Experiment (E2)}\label{ae:E2}
+[Service Impact Evaluation] \aetime{10 human-minutes + 60 compute-minutes}This
+experiment evaluates how \retrap{} workloads degrade benign
+service availability relative to baselines (Table~I,
+Figs.~5--6). We expect all six \retrap{} vectors to
+cause benign loss and higher latency at low rates.
+
+\textit{[Execution]} Run the evaluation across all baseline
+(Fig.~5) and \retrap{} (Fig.~6) workloads, then summarize the
+logs and render per-run plots. The measurement script saves
+raw logs under \aefile{data/bind/}, while \aefile{summarize.py}
+writes \aefile{summary\_runs.csv} and generates
+\aefile{plot.pdf} for each run when \aeout{-{}-plot} is passed:
+\aecommand{./scripts/run\_poc.sh\\
+python3 scripts/summarize.py data/bind -{}-plot}
+
+\textit{[Results]} Inspect each run's \aefile{plot.pdf} to
+compare benign client loss and response delay against resolver
+CPU usage, and check \aefile{first\_loss\_rate} in
+\aefile{summary\_runs.csv} (the lowest tested rate with benign
+loss, or blank if none occurs). Across these runs, \retrap{} workloads saturate the resolver
+and trigger benign loss at lower attack rates than the
+baselines (64--224~QPS vs.\ 192--512~QPS in Table~I), whereas
+plain query flooding causes little or no loss. The results may
+vary with host hardware, but we expect the relative trends to
+align with the paper.
+
+\subsubsection{Experiment (E3)}\label{ae:E3}
+[Instruction Count Measurement] \aetime{5 human-minutes + 15 compute-minutes}This
+experiment measures the resolver's per-query CPU instruction
+counts (Table~II). We expect \retrap{} queries to
+incur orders of magnitude more instructions than a plain
+uncached query.
+
+\textit{[Preparation]} Hardware instruction counts require host
+performance counters to be accessible to Docker, and using them
+is recommended to match the paper's results. If they are
+unavailable, the script reports per-query CPU time instead.
+
+\textit{[Execution]} Run the measurement script, which subtracts
+an idle window from 100 sequential baseline queries or one
+uncached attack query and reports the median over three trials.
+Results are stored in \aefile{comparison.md} under
+\aefile{data/bind/}:
+\aecommand{./scripts/measure\_instructions.sh}
+
+\textit{[Results]} In \aefile{comparison.md}, inspect
+\aefile{Observed instructions} for per-query counts and
+\aefile{Observed x} for ratios to the uncached baseline in the
+same run. In Table~II, the six \retrap{} vectors require
+27.8--938 million instructions per query (37--1,256$\times$ the
+baseline), and \trap{WorstTrap} reaches 2.2 billion
+(2,951$\times$). Variations may arise across CPU
+microarchitectures, while the order-of-magnitude gap over the
+baseline should hold.
+
+\subsubsection{Experiment (E4)}\label{ae:E4}
+[CPU Profiling] \aetime{5 human-minutes + 2 compute-minutes}This
+experiment compares CPU call-stack profiles of BIND~9.20.2
+and~9.20.22 under the 256~QPS, 60~s \trap{DelegationTrap}
+workload (Sec.~VI-C, Table~III, Fig.~9). We expect
+fewer cryptographic-verification samples and higher
+resolver/fetch and helper-thread shares.
+
+\textit{[Execution]} Run the profiling script, which samples the
+resolver with \aefile{perf} inside its container using the
+software \aefile{cpu-clock} event. It aggregates the call-stack
+shares and saves two flame graphs, \aefile{bind-9.20.2.svg} and
+\aefile{bind-9.20.22.svg}, and a summary table,
+\aefile{bind.csv}, under \aefile{data/profiles/}:
+\aecommand{./scripts/profile\_bind.sh}
+
+\textit{[Results]} Inspect the two SVG flame graphs and
+\aefile{bind.csv} under \aefile{data/profiles/}, and compare
+the shares across the two versions. In Table~III, cryptographic
+verification drops from 64.8\% (9.20.2) to 24.1\% (9.20.22),
+while resolver/fetch routines rise from 19.9\% to 51.7\% and
+helper threads from 0.0\% to 14.2\%. The shares may vary with
+the host and sampling, but we expect this overall shift to
+align with the paper.
+
+\subsection{Customization}
+
+By default, the testbed evaluates BIND~9.20.12 with a one-core
+quota. The cached, DNSSEC-validating, and multi-core scenarios
+of Fig.~7 can be reproduced by adjusting the Docker Compose
+settings and experiment workflow. We also provide an automated
+script flow via options such as \aeout{-{}-cached},
+\aeout{-{}-dnssec}, and \aeout{-{}-resolver-cpus} in
+\aefile{run\_poc.sh} (Section~5 of \aefile{README.md}).
+
+The resolver under test can be swapped to other implementations
+via Docker Compose configuration. To automate cross-resolver
+reproduction for Table~I, pass \aeout{-{}-resolver NAME} to
+\aefile{probe\_vectors.sh} and \aefile{run\_poc.sh} for
+Unbound~1.24.0, PowerDNS Recursor~5.1.9, Knot Resolver~5.7.6,
+or Technitium~14.3.0. Knot Resolver and Technitium require the
+optional local root in Fig.~\ref{fig:retrap-testbed}:
+Technitium does not support a non-root trust anchor, and
+configuring one in Knot Resolver is complex. All resolvers
+default to a one-core quota here (Knot Resolver originally ran
+without one). For Microsoft DNS (Table~I, Fig.~11), we did not include it
+because Windows Server cannot be redistributed in the artifact
+bundle.
+
+Attack rates, step durations, protocols, and vector tables can
+be adjusted to vary workloads, and the authoritative server can
+be extended on top of \aefile{xdns} for other DNSSEC load tests
+or mitigation studies. Fresh \texttt{KeyTag}-colliding
+\texttt{DNSKEY}s can be generated with
+\aefile{src/tools/keygenerator/} (Sec.~V-A).
+
+\subsection{Notes}
+
+The public resolver survey requires external servers and
+delegated domains (Sec.~V-D). We provide the probing script
+under \aefile{scripts/public\_resolvers/}; see Section~7 of
+\aefile{README.md}.
+
+% remove the following block when merging the appendix with the camera-ready full paper
+%%%
+\end{document}
+%%%

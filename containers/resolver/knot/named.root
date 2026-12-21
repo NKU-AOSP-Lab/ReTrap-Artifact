@@ -1,0 +1,4 @@
+; Root hints of the testbed: the root zone is served by the testbed's own root
+; authority at 10.10.5.2, not by the Internet root servers.
+.                        3600000      NS    A.ROOT-SERVERS.NET.
+A.ROOT-SERVERS.NET.      3600000      A     10.10.5.2

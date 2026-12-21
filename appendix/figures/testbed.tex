@@ -1,0 +1,172 @@
+% From appendix/: xelatex -output-directory=figures testbed.tex
+% Only the figure uses Arial.
+\documentclass[10pt,border=5pt]{standalone}
+\usepackage{fontspec}
+\usepackage{tikz}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\begin{document}
+% Docker Compose testbed. Dashed outlines and links mark optional roles.
+\begin{tikzpicture}[x=1pt,y=1pt,line cap=butt,line join=miter,
+  every node/.style={text=black,inner sep=0pt,outer sep=0pt},
+  metric id/.style={draw=black,line width=.4pt,fill=white,minimum width=12pt,
+    minimum height=8.6pt,font=\sffamily\bfseries\fontsize{6.3}{7}\selectfont},
+  metric/.style={anchor=west,font=\sffamily\itshape\fontsize{6.6}{7.6}\selectfont},
+  card/.style={line width=.4pt,draw=black!75},
+  box/.style={line width=.49pt,draw=black,fill=white!60!lilac},
+  opt/.style={dash pattern=on 2.3pt off 1.4pt,dash phase=1pt},
+  cond/.style={dash pattern=on 1.85pt off 1.25pt},
+  dns/.style={line width=.54pt,draw=black,<->,>=stealth,shorten <=1pt,shorten >=1pt},
+  % The client screen and server glyphs follow the paper's threat model.
+  screen/.pic={
+    \fill[rtink,rounded corners=.95pt] (-10,-5.4) rectangle (10,7.5);
+    \fill[white,rounded corners=.23pt] (-8.6,-4) rectangle (8.6,6.1);
+    \fill[rtink] (-1.4,-5) -- (-2,-7.2) -- (2,-7.2) -- (1.4,-5) -- cycle;
+    \draw[rtink,line width=1.4pt] (-5,-7.3)--(5,-7.3);
+  },
+  user/.pic={
+    \fill[white] (0,0) circle (5.6);
+    \fill[rtblue] (0,2.3) circle (2.35);
+    \fill[rtblue] (-4.3,-4) -- (-4.3,-3.2) arc (180:0:4.3 and 2.9)
+      --(4.3,-4)--cycle;
+  },
+  spy/.pic={
+    \fill[white] (0,0) circle (7.15);
+    \fill[rtink] (-3.65,2.8)--(-2.3,6.4)--(2.3,6.4)--(3.65,2.8)--cycle;
+    \fill[rtink] (-5.5,1.85)--(5.5,1.85)--(3.7,2.7)--(-3.7,2.7)--cycle;
+    \draw[white,line width=.65pt] (-3,3.6)--(3,3.6);
+    \fill[rtink] (-3.65,1.25)--(3.65,1.25)--(3.2,-.65)
+      --(2.15,-1.4)--(.95,-1.4)--(0,-.1)--(-.95,-1.4)--(-2.15,-1.4)--(-3.2,-.65)--cycle;
+    \fill[rtink] (-2.4,-1.9)--(-5.2,-1.2)--(-4.1,-3.2)--(-6,-5.45)
+      --(-.55,-5.45)--cycle (2.4,-1.9)--(5.2,-1.2)--(4.1,-3.2)--(6,-5.45)
+      --(.55,-5.45)--cycle;
+    \fill[rtred] (-.9,-2.5)--(.9,-2.5)--(.42,-3.4)--(.95,-5.5)--(-.95,-5.5)--(-.42,-3.4)--cycle;
+  },
+  rack/.pic={
+    \foreach \yy in {-4.7,0,4.7}{
+      \fill[rtink,rounded corners=.65pt] (-7.4,\yy-1.95) rectangle (7.4,\yy+1.95);
+      \draw[white,line width=.62pt] (-5.45,\yy)--(-1.6,\yy);
+      \fill[white] (5.35,\yy) circle (.69);
+    }
+  },
+  check/.pic={
+    \filldraw[fill=rtgreen,draw=white,line width=.8pt] (0,0) circle (4.65);
+    \draw[white,line width=1.1pt] (-2.2,-.15)--(-.6,-1.8)--(2.35,1.55);
+  },
+  warning/.pic={
+    \filldraw[fill=rtred,draw=white,line width=.86pt,rounded corners=.8pt]
+      (-5.7,-4.2)--(0,5.8)--(5.7,-4.2)--cycle;
+    \draw[white,line width=1.05pt] (0,1.9)--(0,-.7);
+    \fill[white] (0,-2.37) circle (.63);
+  },
+  globe/.pic={
+    \filldraw[white,fill=rtblue,line width=.82pt] (0,0) circle (5);
+    \draw[white,line width=.63pt] (0,0) ellipse (2.15 and 4.22)
+      (-4.4,0)--(4.4,0) (-3.55,2.4)--(3.55,2.4) (-3.55,-2.4)--(3.55,-2.4);
+  },
+  tower/.pic={
+    \fill[rtink,rounded corners=1.4pt] (-7,-10.5) rectangle (7,10.5);
+    \draw[white,line width=1.1pt] (-4.4,7.15)--(4.4,7.15)
+      (-4.4,-5.45)--(4.4,-5.45) (-4.4,-7.9)--(4.4,-7.9);
+    \fill[white] (-4.2,3.7) circle (.78);
+    \fill[rtblue!35] (-1.65,3.7) circle (.78);
+    \draw[white,line width=2.95pt] (-10,-5.4)--(-14,-9.4);
+    \draw[rtink,line width=1.6pt] (-10,-5.4)--(-14,-9.4);
+    \filldraw[white,draw=white,line width=3pt] (-7.5,-2.9) circle (4.3);
+    \draw[rtink,line width=1.25pt] (-7.5,-2.9) circle (4.3);
+  },
+  fire/.pic={
+    \tikzset{line join=round}
+    \def\rtflame{(0,-7.6) .. controls (-5,-7.5) and (-7.8,-2.3) .. (-4.4,3.1)
+      .. controls (-4.1,1.45) and (-3.1,.75) .. (-2.4,.65)
+      .. controls (-3.2,4.15) and (.8,5.25) .. (-.65,9.45)
+      .. controls (3.45,7.15) and (4.2,3.95) .. (3.55,1.8)
+      .. controls (4.6,2.1) and (5.2,2.8) .. (5.4,3.45)
+      .. controls (7.6,-2) and (5.3,-7.5) .. (0,-7.6)--cycle}
+    \draw[white,line width=2.65pt] \rtflame;
+    \filldraw[fill=rtorange,draw=rtink,line width=.82pt] \rtflame;
+    \fill[rtyellow] (0,-6.95) .. controls (-2.9,-6.8) and (-4.1,-4.25) .. (-2.35,-1.25)
+       --(-1.25,-2.35) .. controls (-1.4,.27) and (.83,.54) .. (.32,3.62)
+       .. controls (2,.9) and (4.2,-1.5) .. (2.95,-4.45)
+       .. controls (2.4,-6) and (1.5,-6.86) .. (0,-6.95)--cycle;
+  },
+  ship/.pic={
+    \foreach \xx/\yy in {-7/0,-3.6/0,-.2/0,3.2/0,-3.6/3.15,-.2/3.15,-.2/6.3}
+      \fill[rtblue,rounded corners=.28pt] (\xx,\yy) rectangle ++(2.85,2.55);
+    \fill[rtblue] (-9,-.7)--(6,-.7)--(9,.6)--(10,.5)
+     .. controls (8,-4.1) and (3,-5.8) .. (-2,-5.8)
+     .. controls (-6.6,-5.8) and (-8.5,-3.9) .. (-9,-.7)--cycle;
+    \fill[white] (-5.95,-2.4) circle (.7);
+  }]
+  \definecolor{rtink}{HTML}{292D30}
+  \definecolor{rtblue}{HTML}{0C598B}
+  \definecolor{rtgreen}{HTML}{28705D}
+  \definecolor{rtred}{HTML}{A3342B}
+  \definecolor{rtorange}{HTML}{EA7627}
+  \definecolor{rtyellow}{HTML}{FFDD78}
+  \definecolor{mint}{HTML}{E4F3E6}
+  \definecolor{lilac}{HTML}{F0E9F8}
+  \definecolor{peach}{HTML}{FCE8E0}
+  % Each client and its authority share a background tint.
+  \fill[mint,fill opacity=.625]
+    (0,81) rectangle (62,150) (142.5,120) rectangle (249,150);
+  \fill[peach,fill opacity=.5875]
+    (0,19.5) rectangle (62,77.5) (142.5,86.5) rectangle (249,116.5);
+  \fill[lilac] (142.5,19.5) rectangle (249,83.5);
+  % Only optional servers have dashed frames.
+  \draw[card] (2,83) rectangle (60,148);
+  \draw[card] (2,21.5) rectangle (60,75.5);
+  \draw[card] (146,122) rectangle (245.5,148);
+  \draw[card] (146,88.5) rectangle (245.5,114.5);
+  \pic[scale=0.99] at (30.01,135.4) {screen};
+  \pic[scale=0.9306] at (38.425,131.242) {user};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.05}{9.05}\selectfont] at (31,118) {Benign client};
+  \node[anchor=center,font=\sffamily\fontsize{6.95}{7.95}\selectfont] at (31,108) {poc-client};
+  \node[anchor=center,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (31,99.2) {10.10.0.2};
+  \node[metric id] at (11.2,89.4) {M1};
+  \node[metric] at (19.3,89.0) {Loss \& delay};
+  \pic[scale=0.99] at (30.01,63.75) {screen};
+  \pic[scale=0.9306] at (38.425,59.592) {spy};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.05}{9.05}\selectfont] at (31,47.25) {Attacker};
+  \node[anchor=center,font=\sffamily\fontsize{6.95}{7.95}\selectfont] at (31,37.25) {poc-attacker};
+  \node[anchor=center,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (31,28.45) {10.10.0.3};
+  \pic[scale=1.11] at (101,101) {tower};
+  \pic[scale=1.0212] at (110.435,96.005) {fire};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.05}{9.05}\selectfont] at (101,83) {Resolver};
+  \node[anchor=center,font=\sffamily\fontsize{6.95}{7.95}\selectfont] at (101,73) {poc-resolver};
+  \node[anchor=center,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (101,64.2) {10.10.2.3};
+  \node[metric id] at (82,53.8) {M2};
+  \node[metric] at (90.1,53.4) {CPU usage};
+  \pic[scale=0.87] at (155.23,135.4) {rack};
+  \pic[scale=0.8352] at (160.624,131.224) {check};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.5}\selectfont] at (168,142.5) {Benign authority};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{7.7}\selectfont] at (168,135) {poc-benign-authority};
+  \node[anchor=west,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (168,127) {10.10.4.2};
+  \pic[scale=0.87] at (155.23,101.87) {rack};
+  \pic[scale=0.8352] at (160.624,97.694) {warning};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.5}\selectfont] at (168,109) {Malicious authority};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{7.7}\selectfont] at (168,101.5) {poc-malicious-authority};
+  \node[anchor=west,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (168,93.5) {10.10.1.4};
+  \draw[box,opt] (146,54.5) rectangle (245.5,81.1);
+  \pic[scale=0.87] at (155.23,68.67) {rack};
+  \pic[scale=0.8352] at (160.624,64.494) {warning};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.5}\selectfont] at (168,75.8) {Auxiliary NS\,{\mdseries\itshape\fontsize{6.4}{7.4}\selectfont (optional)}};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{7.7}\selectfont] at (168,67.8) {poc-ns-bad};
+  \node[anchor=west,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (168,59.8) {10.10.3.3};
+  \draw[box,opt] (146,22) rectangle (245.5,49.5);
+  \pic[scale=0.87] at (155.23,36.67) {rack};
+  \pic[scale=0.8352] at (160.624,32.494) {globe};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.5}\selectfont] at (168,43.8) {Local root\,{\mdseries\itshape\fontsize{6.4}{7.4}\selectfont (optional)}};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{7.7}\selectfont] at (168,35.8) {poc-root-authority};
+  \node[anchor=west,font=\sffamily\fontsize{7.12}{8.12}\selectfont] at (168,27.8) {10.10.5.2};
+  \draw[dns] (60,135) -| (89,114);
+  \draw[dns,rtred] (60,63.75) -- (70,63.75) |- (82,98);
+  \draw[dns] (113,114) |- (146,135);
+  \draw[dns,rtred] (119,101.5) -- (146,101.5);
+  \draw[dns,rtred,cond] (119,94) -- (135,94) |- (146,67.8);
+  \draw[dns,cond] (119,87) -- (128,87) |- (146,35.8);
+  \pic[scale=0.78] at (8.5,6.2) {ship};
+  \node[anchor=west,font=\sffamily\itshape\fontsize{8.65}{9.65}\selectfont] at (19,7) {Docker Compose};
+  \node[anchor=east,font=\sffamily\fontsize{7}{8}\selectfont] at (247.5,7) {Internal network\enspace10.10.0.0/16};
+  \draw[line width=.55pt] (0,16) -- (249,16);
+\end{tikzpicture}%
+\end{document}

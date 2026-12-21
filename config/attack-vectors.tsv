@@ -1,0 +1,107 @@
+# Attack vectors per resolver.
+#
+# Columns (tab separated):
+#   resolver  vector  domain  qtype  depth  ns_bad
+#
+#   domain  second-level domain sent by the attacker; the attack parameters
+#           are encoded in its labels as
+#           <attack_vector>-<dnssec_vector>-<trap_type>
+#   qtype   query type the attacker sends (TXT for the RRSet-based vectors)
+#   depth   number of extra labels xeval prepends to the query name
+#           (the delegation chain length)
+#   ns_bad  "yes" if the second malicious server (10.10.3.3) is needed
+#
+# The rows are the parameters of the authors' own runs, taken from the
+# metadata.json of each archived run (December 2025 to February 2026). The
+# paper does not list them. Where two generations of parameters exist, the
+# one whose archived first-loss rates match the paper's Table I in most cells
+# was chosen; the source is named above each block.
+#
+# The experiments read data/<resolver>/attack-vectors.tsv, written by
+# scripts/probe_vectors.py (E1). Pass --vector-table config/attack-vectors.tsv
+# to run them with the rows below instead.
+#
+# Baselines (Table I): queryflood is a plain flood of queries into the
+# unsigned `txt` zone, dnssecflood a flood of correctly signed answers in the
+# `test` zone, sigkeytrap the signature-based KeyTrap (one valid and one
+# invalid RRSIG with the same KeyTag) and hashkeytrap the hash-based KeyTrap
+# (colliding KSKs x colliding DS records).
+
+# ---------------------------------------------------------------- BIND 9.20.12
+# Source: result/dnsenv-bind/uncached (2025-12-15).
+# TagTrap: the authors' label is k98d99s98; the parser reads k%dd%dr%d, so
+# the s98 is not read and the effective value is r = 0 (no colliding RRSIGs).
+# WorstTrap: the only trace in the authors' scripts is this one label
+# (multi_xperi_manager.py, VECTORS); no archived run uses it.
+# With a tk1 label the server draws colliding keys from src/autotraps/keys
+# (51 keys, reused beyond the 51st); the tk0 labels of the hash-based
+# baseline synthesize colliding keys instead.
+bind	rrsettrap	n100s512-ksk0zsk0ds0sig1tk1-rrsettrap.test	TXT	1	no
+bind	nsectrap	nsec15-ksk0zsk0ds0sig1tk1-nsectrap.test	A	1	no
+bind	tagtrap	k98d99r0-ksk0zsk0ds0sig1tk1-tagtrap.test	A	1	no
+bind	cnametrap	cname11-ksk0zsk0ds0sig1tk1-cnametrap.test	A	1	no
+bind	referraltrap	ns20-ksk0zsk0ds0sig1tk1-referraltrap.test	A	1	yes
+bind	delegationtrap	atk-ksk0zsk0ds0sig1tk1-keytrap.test	A	20	no
+bind	worsttrap	n100s512-ksk98zsk0ds99sig1tk0-rrsettrap.test	TXT	20	no
+bind	queryflood	flood.txt	A	1	no
+bind	dnssecflood	dnssec.test	A	1	no
+bind	sigkeytrap	atk-ksk0zsk0ds0sig1tk1-keytrap.test	A	1	no
+bind	hashkeytrap	atk-ksk98zsk0ds99sig0tk0-keytrap.test	A	1	no
+# Not in the authors' runs: the artifact's reconstruction of the malformed
+# colliding DNSKEYs (paper Sec. V-C, Case 1). See the README, Additional case
+# study (Section V-C).
+bind	boguskeyjam	k98d99r98-ksk98zsk0ds99sig1tk0-tagtrap.test	A	1	no
+
+# ---------------------------------------------------------------------- Unbound
+# Source: result/dnsenv-unbound/uncached (2025-12-15).
+unbound	rrsettrap	n512s48-ksk0zsk0ds0sig8tk1-rrsettrap.test	TXT	1	no
+unbound	nsectrap	nsec15-ksk0zsk0ds0sig8tk1-nsectrap.test	A	1	no
+unbound	tagtrap	k128d256r128-ksk0zsk0ds0sig8tk1-tagtrap.test	A	1	no
+unbound	cnametrap	cname11-ksk0zsk0ds0sig8tk1-cnametrap.test	A	1	no
+unbound	referraltrap	ns20-ksk0zsk0ds0sig8tk1-referraltrap.test	A	1	yes
+unbound	delegationtrap	delegation96-ksk0zsk0ds0sig8tk1-delegationtrap.test	A	96	no
+unbound	queryflood	flood.txt	A	1	no
+unbound	dnssecflood	dnssec.test	A	1	no
+unbound	sigkeytrap	atkvec-ksk0zsk0ds0sig8tk1-trap.test	A	1	no
+unbound	hashkeytrap	atkvec-ksk4zsk0ds512sig0tk1-trap.test	A	1	no
+
+# --------------------------------------------------------------- Knot Resolver
+# Source: result/dnsenv-knot/uncached (2025-12-15). The authors' Knot runs
+# used the top-level domain `trap`.
+knot	rrsettrap	n512s48-ksk0zsk0ds0sig15tk1-rrsettrap.trap	TXT	1	no
+knot	nsectrap	nsec31-ksk0zsk0ds0sig0tk1-nsectrap.trap	A	1	no
+knot	tagtrap	k128d256r128-ksk0zsk0ds0sig15tk1-tagtrap.trap	A	1	no
+knot	cnametrap	cname12-ksk0zsk0ds0sig15tk1-cnametrap.trap	A	1	no
+knot	referraltrap	ns13-ksk0zsk0ds0sig15tk1-referraltrap.trap	A	1	yes
+knot	delegationtrap	delegation21-ksk0zsk0ds0sig15tk1-delegationtrap.trap	A	20	no
+knot	queryflood	flood.txt	A	1	no
+knot	dnssecflood	dnssec.trap	A	1	no
+knot	sigkeytrap	atkvec-ksk0zsk0ds0sig15tk1-trap.trap	A	1	no
+knot	hashkeytrap	atkvec-ksk30zsk0ds512sig0tk1-trap.trap	A	1	no
+
+# ----------------------------------------------------------- PowerDNS Recursor
+# Source: paper/eval1/dnsenv-pdns/tcp (2026-01-14).
+pdns	rrsettrap	n100s144-ksk0zsk0ds0sig1tk1-rrsettrap.test	TXT	1	no
+pdns	nsectrap	nsec11-ksk0zsk0ds0sig1tk1-nsectrap.test	A	1	no
+pdns	tagtrap	k99d8r0-ksk0zsk0ds0sig1tk1-tagtrap.test	A	1	no
+pdns	cnametrap	cname10-ksk0zsk0ds0sig1tk1-cnametrap.test	A	1	no
+pdns	referraltrap	ns2-ksk0zsk0ds0sig1tk1-referraltrap.test	A	1	yes
+pdns	delegationtrap	delegation5-ksk0zsk0ds0sig1tk1-delegationtrap.test	A	10	no
+pdns	queryflood	flood.txt	A	1	no
+pdns	dnssecflood	dnssec.test	A	1	no
+pdns	sigkeytrap	atkvec-ksk0zsk0ds0sig1tk0-trap.test	A	1	no
+pdns	hashkeytrap	atkvec-ksk1zsk0ds8sig0tk1-trap.test	A	1	no
+
+# ------------------------------------------------------------------- Technitium
+# Source: paper/eval1/technitium/tcp (2026-01-14). The two baselines are not
+# part of that run; they are the names in the authors' script.
+technitium	rrsettrap	n100s512-ksk0zsk0ds0sig1tk1-rrsettrap.test	TXT	1	no
+technitium	nsectrap	nsec15-ksk0zsk0ds0sig0tk1-nsectrap.test	A	1	no
+technitium	tagtrap	k98d99r0-ksk0zsk0ds0sig1tk1-tagtrap.test	A	1	no
+technitium	cnametrap	cname11-ksk0zsk0ds0sig1tk1-cnametrap.test	A	1	no
+technitium	referraltrap	ns2-ksk0zsk0ds0sig1tk1-referraltrap.test	A	1	yes
+technitium	delegationtrap	atk-ksk0zsk0ds0sig1tk1-keytrap.test	A	16	no
+technitium	queryflood	flood.txt	A	1	no
+technitium	dnssecflood	dnssec.test	A	1	no
+technitium	sigkeytrap	atk-ksk0zsk0ds0sig1tk1-keytrap.test	A	1	no
+technitium	hashkeytrap	atk-ksk8zsk0ds3sig0tk0-keytrap.test	A	1	no

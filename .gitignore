@@ -1,0 +1,16 @@
+# Experiment results are written here and are not part of the artifact.
+data/*
+!data/.gitkeep
+
+# Optional local archives and generated files.
+/.venv/
+/images/*.tar.gz
+.DS_Store
+__pycache__/
+*.py[cod]
+/appendix/**/*.out
+/appendix/**/*.aux
+/appendix/**/*.log
+/appendix/**/*.fls
+/appendix/**/*.fdb_latexmk
+/appendix/**/*.synctex.gz

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ReTrap artifact — trust anchor of the testbed's own root zone.
+
+  Technitium DNS Server always starts DNSSEC validation from the root trust
+  anchors and offers no way to configure a trust anchor for any other zone.
+  The testbed therefore serves a minimal signed root zone (the "root
+  authority", 10.10.5.2) that delegates `test` with the DS record of the
+  `test` KSK. This file replaces Technitium's root-anchors.xml so that the
+  root zone's KSK (ECDSA P-384, generated with
+  src/tools/genzonekey) is the root trust anchor.
+
+  This is a testbed key. It is not the real root key and must never be used
+  outside the isolated testbed network.
+-->
+<TrustAnchor id="RETRAP-TESTBED" source="ReTrap artifact testbed">
+    <Zone>.</Zone>
+    <KeyDigest id="Retrap1" validFrom="2026-01-01T00:00:00+00:00">
+        <KeyTag>42410</KeyTag>
+        <Algorithm>14</Algorithm>
+        <DigestType>2</DigestType>
+        <Digest>FAB9D52D2A96A310C29A05434C235B8711DEDA275A1E99E713E81164CC055A41</Digest>
+        <PublicKey>qtbzsXA/aAIgeGIfg2BPl/TvSgq4dE2k8kDwewQQWOKV/EAtjfK4EpGYIhKBhZTMEmOxbX7DypONPOOvBbftJLClFXeNCMl4nzbEo1w4d3fNktv9O0E6JK7IYaoSJ2Oq</PublicKey>
+        <Flags>257</Flags>
+    </KeyDigest>
+</TrustAnchor>

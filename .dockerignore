@@ -1,0 +1,11 @@
+# The build context is the artifact root. Only the Go sources, the
+# trust anchor and the container definitions are needed; results, reference
+# data and documentation are left out.
+*
+!containers
+containers/*
+!containers/tools
+containers/tools/*
+!containers/tools/*.tar.gz
+!containers/resolver
+!src

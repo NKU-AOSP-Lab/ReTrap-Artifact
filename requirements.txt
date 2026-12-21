@@ -1,0 +1,7 @@
+# Optional plotting packages for Python 3.8 or later.
+# Tested with Python 3.9.6, Matplotlib 3.9.4, NumPy 2.0.2, and pandas 2.3.3.
+matplotlib>=3.7.5
+numpy>=1.24.4
+
+# Only scripts/visualize.py requires pandas.
+pandas>=2.0.3

@@ -1,0 +1,182 @@
+# ReTrap artifact — isolated testbed.
+#
+# Every service lives on the internal bridge network 10.10.0.0/16. The network
+# is marked `internal`, so no container can reach the host or the Internet
+# while an experiment is running. Image builds happen before that and do need
+# access to the Debian package mirrors.
+#
+# The resolver under test is one service, `resolver`. The environment variable
+# RESOLVER (bind, unbound, knot, pdns, technitium) selects which resolver it
+# runs: its image (one image per resolver, each with its own Dockerfile under
+# containers/resolver/) and its configuration. scripts/run_poc.sh sets it. The
+# root authority is only started for Knot Resolver and Technitium, which reach
+# every zone through it (compose profile `root`).
+#
+# CPU model: the resolver is limited by a CPU quota and is not pinned, so that
+# it sees every CPU of the Docker environment and sizes its thread pools
+# accordingly (see README, "CPU model"). scripts/common.sh sets RESOLVER_CPUSET
+# and RESOLVER_QUOTA; AUTHORITY_CPUS and NSBAD_CPUS limit the two malicious
+# servers.
+
+name: retrap
+
+# The client, attacker, malicious authority, ns_bad, benign authority and root
+# authority share one image.
+x-tools: &tools
+  image: retrap-tools
+  build:
+    context: .
+    dockerfile: containers/tools/Dockerfile
+  # The idle containers run `tail -f /dev/null`, which as PID 1 does not react
+  # to SIGTERM: on a Linux host every `docker restart` would wait for the 10 s
+  # stop timeout, several times per vector. One second is enough, because the
+  # containers hold no state that has to be shut down cleanly.
+  stop_grace_period: 1s
+
+services:
+  # ---------------------------------------------------------------- base ----
+  client:
+    <<: *tools
+    container_name: poc-client
+    command: ["tail", "-f", "/dev/null"]
+    volumes:
+      - ./data:/usr/local/data
+    networks:
+      poc_net:
+        ipv4_address: 10.10.0.2
+
+  attacker:
+    <<: *tools
+    container_name: poc-attacker
+    command: ["tail", "-f", "/dev/null"]
+    volumes:
+      - ./data:/usr/local/data
+    networks:
+      poc_net:
+        ipv4_address: 10.10.0.3
+
+  malicious_authority:
+    <<: *tools
+    container_name: poc-malicious-authority
+    command:
+      - /bin/sh
+      - -c
+      - |
+        iptables -A OUTPUT -p icmp --icmp-type 3 -j DROP
+        exec tail -f /dev/null
+    volumes:
+      - ./src:/usr/local/retrap:ro
+    privileged: true
+    cpuset: "${AUTHORITY_CPUSET:-}"
+    networks:
+      poc_net:
+        ipv4_address: 10.10.1.4
+    deploy:
+      resources:
+        limits:
+          cpus: "${AUTHORITY_CPUS:-8}"
+
+  ns_bad:
+    <<: *tools
+    container_name: poc-ns-bad
+    command: ["tail", "-f", "/dev/null"]
+    volumes:
+      - ./src:/usr/local/retrap:ro
+    privileged: true
+    cpuset: "${AUTHORITY_CPUSET:-}"
+    networks:
+      poc_net:
+        ipv4_address: 10.10.3.3
+    deploy:
+      resources:
+        limits:
+          cpus: "${NSBAD_CPUS:-8}"
+
+  # The correct name server of a ReferralTrap referral. The wrong ones run in
+  # poc-ns-bad, one per address (see scripts/common.sh, start_referral_servers).
+  ns_good:
+    <<: *tools
+    container_name: poc-ns-good
+    command: ["tail", "-f", "/dev/null"]
+    volumes:
+      - ./src:/usr/local/retrap:ro
+    privileged: true
+    cpuset: "${AUTHORITY_CPUSET:-}"
+    networks:
+      poc_net:
+        ipv4_address: 10.10.3.2
+    deploy:
+      resources:
+        limits:
+          cpus: "${NSBAD_CPUS:-8}"
+
+  # The benign authority serves the unsigned `nodnssec` zone and the signed
+  # `benign` zone (src/benign/keys).
+  benign_authority:
+    <<: *tools
+    container_name: poc-benign-authority
+    command:
+      - /usr/local/bin/benign
+      - -ip
+      - 10.10.4.2
+      - -key-directory
+      - /usr/local/retrap/benign/keys
+    volumes:
+      - ./src:/usr/local/retrap:ro
+    networks:
+      poc_net:
+        ipv4_address: 10.10.4.2
+
+  # Signed root zone for Knot Resolver and Technitium (Technitium cannot be
+  # configured with a trust anchor below the root; the authors' Knot
+  # configuration resolved through a root server as well). It delegates the
+  # testbed's five zones; the `benign` program serves it (--role root, started
+  # by scripts/common.sh).
+  root_authority:
+    <<: *tools
+    profiles: ["root"]
+    container_name: poc-root-authority
+    command:
+      - /bin/sh
+      - -c
+      - |
+        iptables -A OUTPUT -p icmp --icmp-type 3 -j DROP
+        exec tail -f /dev/null
+    volumes:
+      - ./src:/usr/local/retrap:ro
+    privileged: true
+    networks:
+      poc_net:
+        ipv4_address: 10.10.5.2
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+
+  # ------------------------------------------------------------- resolver ----
+  resolver:
+    image: "retrap-${RESOLVER:-bind}"
+    build:
+      context: .
+      dockerfile: "containers/resolver/${RESOLVER:-bind}/Dockerfile"
+    container_name: poc-resolver
+    environment:
+      RESOLVER: "${RESOLVER:-bind}"
+      BIND_VERSION: "${BIND_VERSION:-9.20.12}"
+      BIND_FLAGS: "${BIND_FLAGS:-}"
+    privileged: true
+    cpuset: "${RESOLVER_CPUSET:-}"
+    networks:
+      poc_net:
+        ipv4_address: 10.10.2.3
+    deploy:
+      resources:
+        limits:
+          cpus: "${RESOLVER_QUOTA:-1}"
+
+networks:
+  poc_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/16
